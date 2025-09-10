@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SalonBook Admin</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;margin:0;background:#f6f7fb}
+    .wrap{max-width:980px;margin:24px auto;padding:16px}
+    h1{margin:0 0 16px}
+    .tools{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px}
+    input,select{padding:10px;border:1px solid #ddd;border-radius:10px}
+    table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #eee}
+    th,td{padding:10px;border-bottom:1px solid #f0f0f0;font-size:14px;text-align:left}
+    th{background:#fafafa}
+    button{padding:8px 10px;border:0;border-radius:10px;background:#ff7675;color:#fff;cursor:pointer}
+    .badge{padding:4px 8px;border-radius:8px;background:#6c5ce7;color:#fff;font-size:12px}
+    .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+    a{color:#6c5ce7;text-decoration:none}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <h1>🔧 Admin</h1>
+      <a href="/">← Επιστροφή</a>
+    </div>
+
+    <div class="tools">
+      <input type="date" id="fDate" />
+      <select id="fService">
+        <option value="">Όλες οι υπηρεσίες</option>
+        <option>Κούρεμα</option>
+        <option>Χτένισμα</option>
+        <option>Βαφή</option>
+        <option>Mani/Pedi</option>
+      </select>
+      <button id="clearFilters" style="background:#636e72">Καθάρισε φίλτρα</button>
+    </div>
+
+    <table id="tbl">
+      <thead>
+        <tr>
+          <th>Ημερομηνία</th>
+          <th>Ώρα</th>
+          <th>Πελάτης</th>
+          <th>Τηλ.</th>
+          <th>Υπηρεσία</th>
+          <th>Σημειώσεις</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <p id="empty" style="opacity:.7"></p>
+  </div>
+
+  <script>
+    const $ = s => document.querySelector(s);
+    const qs = () => {
+      const date = $("#fDate").value;
+      const service = $("#fService").value;
+      const params = new URLSearchParams();
+      if(date) params.set("date", date);
+      if(service) params.set("service", service);
+      return params.toString();
+    }
+
+    async function load(){
+      const res = await fetch(`/api/appointments?${qs()}`);
+      const data = await res.json();
+      const tbody = $("#tbl tbody");
+      tbody.innerHTML = "";
+      if(!data.length){
+        $("#empty").textContent = "Δεν υπάρχουν ραντεβού για τα φίλτρα που επέλεξες.";
+        return;
+      } else {
+        $("#empty").textContent = "";
+      }
+
+      for(const a of data.sort((a,b)=> (a.date+a.time).localeCompare(b.date+b.time))){
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><span class="badge">${a.date}</span></td>
+          <td>${a.time}</td>
+          <td>${a.name}</td>
+          <td><a href="tel:${a.phone}">${a.phone}</a></td>
+          <td>${a.service}</td>
+          <td>${a.notes || ""}</td>
+          <td><button data-id="${a.id}">Διαγραφή</button></td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    document.addEventListener("click", async (e) => {
+      const btn = e.target.closest("button[data-id]");
+      if(!btn) return;
+      if(!confirm("Σίγουρα διαγραφή;")) return;
+      const id = btn.getAttribute("data-id");
+      await fetch(`/api/appointments/${id}`, {method:"DELETE"});
+      load();
+    });
+
+    $("#fDate").addEventListener("change", load);
+    $("#fService").addEventListener("change", load);
+    $("#clearFilters").addEventListener("click", ()=>{
+      $("#fDate").value = "";
+      $("#fService").value = "";
+      load();
+    });
+
+    load();
+  </script>
+</body>
+</html>

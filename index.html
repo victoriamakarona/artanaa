@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SalonBook – Κλείσε ραντεβού</title>
+  <link rel="manifest" href="/manifest.json">
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;margin:0;background:#fafafa}
+    .wrap{max-width:720px;margin:24px auto;padding:16px}
+    .card{background:#fff;border:1px solid #eee;border-radius:14px;padding:18px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+    h1{font-size:22px;margin:0 0 12px}
+    label{display:block;margin:10px 0 4px;font-weight:600}
+    input,select,textarea{width:100%;padding:10px;border:1px solid #ddd;border-radius:10px;font-size:15px}
+    button{margin-top:14px;padding:12px 16px;border:0;border-radius:12px;background:#6c5ce7;color:#fff;font-weight:700;cursor:pointer}
+    .ok{color:#2ecc71;font-weight:700;margin-top:8px}
+    .err{color:#e74c3c;font-weight:700;margin-top:8px}
+    .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+    a{color:#6c5ce7;text-decoration:none;font-weight:600}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <h1>💇‍♀️ SalonBook</h1>
+      <a href="/admin" aria-label="Admin">Admin ↗</a>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0">Κλείσε ραντεβού</h2>
+      <form id="bookForm">
+        <label>Ονοματεπώνυμο*</label>
+        <input name="name" required />
+
+        <label>Τηλέφωνο*</label>
+        <input name="phone" required />
+
+        <label>Ημερομηνία*</label>
+        <input type="date" name="date" required />
+
+        <label>Ώρα*</label>
+        <input type="time" name="time" required />
+
+        <label>Υπηρεσία*</label>
+        <select name="service" required>
+          <option value="">— επίλεξε —</option>
+          <option>Κούρεμα</option>
+          <option>Χτένισμα</option>
+          <option>Βαφή</option>
+          <option>Mani/Pedi</option>
+        </select>
+
+        <label>Σημειώσεις</label>
+        <textarea name="notes" rows="3" placeholder="π.χ. μακρύ καρέ, χωρίς φιλάρισμα"></textarea>
+
+        <button type="submit">ΚΡΑΤΗΣΗ</button>
+        <div id="msg"></div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const $ = s => document.querySelector(s);
+    $("#bookForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const data = Object.fromEntries(fd.entries());
+      const res = await fetch("/api/appointments", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify(data)
+      });
+      const msg = $("#msg");
+      if(res.ok){
+        msg.className = "ok";
+        msg.textContent = "Το ραντεβού καταχωρήθηκε ✔";
+        e.target.reset();
+      }else{
+        const {error} = await res.json();
+        msg.className = "err";
+        msg.textContent = "Σφάλμα: " + (error || "δοκίμασε ξανά");
+      }
+    });
+  </script>
+</body>
+</html>
